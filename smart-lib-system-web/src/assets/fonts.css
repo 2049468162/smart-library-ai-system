@@ -1,0 +1,17 @@
+@font-face {
+  font-family: 'CustomFont';
+  src: url('~@/Version/GRtNyti5T81e/HMgRruJpQa36.woff2') format('woff2'),
+       url('~@/Version/GRtNyti5T81e/HMgRruJpQa36.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 全局应用自定义字体 */
+body,
+html,
+* {
+  font-family: 'CustomFont', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif !important;
+}

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.AIRecommendMapper">
+    
+    <!-- 查询用户借阅历史（指定天数内） -->
+    <select id="getUserBorrowHistory" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        SELECT bo.*, bi.title, bi.author, bi.category_id
+        FROM borrow_order bo
+        LEFT JOIN book_info bi ON bo.book_id = bi.book_id
+        WHERE bo.user_id = #{userId}
+          AND bo.borrow_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        ORDER BY bo.borrow_time DESC
+    </select>
+    
+    <!-- 查询指定分类的可借阅图书（按借阅次数排序） -->
+    <select id="getBooksByCategory" resultType="com.smart.lib.entity.BookInfo">
+        SELECT bi.*, bc.category_name
+        FROM book_info bi
+        LEFT JOIN book_category bc ON bi.category_id = bc.category_id
+        WHERE bi.category_id = #{categoryId}
+          AND bi.available_copies > 0
+        ORDER BY bi.borrow_copies DESC
+        LIMIT #{limit}
+    </select>
+    
+    <!-- 查询热门图书（按借阅次数排序） -->
+    <select id="getHotBooks" resultType="com.smart.lib.entity.BookInfo">
+        SELECT bi.*, bc.category_name
+        FROM book_info bi
+        LEFT JOIN book_category bc ON bi.category_id = bc.category_id
+        WHERE bi.available_copies > 0
+        ORDER BY bi.borrow_copies DESC
+        LIMIT #{limit}
+    </select>
+    
+    <!-- 查询用户未归还的图书ID列表 -->
+    <select id="getUserBorrowedBookIds" resultType="java.lang.Integer">
+        SELECT book_id
+        FROM borrow_order
+        WHERE user_id = #{userId}
+          AND borrow_status = 0
+    </select>
+    
+    <!-- 查询全站最高借阅次数 -->
+    <select id="getMaxBorrowCopies" resultType="java.lang.Integer">
+        SELECT MAX(borrow_copies)
+        FROM book_info
+    </select>
+    
+    <!-- 根据分类偏好查询推荐图书 -->
+    <select id="getBooksByPreference" resultType="com.smart.lib.entity.BookInfo">
+        SELECT bi.*, bc.category_name
+        FROM book_info bi
+        LEFT JOIN book_category bc ON bi.category_id = bc.category_id
+        WHERE bi.category_id IN
+        <foreach collection="categoryIds" item="categoryId" open="(" separator="," close=")">
+            #{categoryId}
+        </foreach>
+        <if test="excludeBookIds != null and excludeBookIds.size() > 0">
+            AND bi.book_id NOT IN
+            <foreach collection="excludeBookIds" item="bookId" open="(" separator="," close=")">
+                #{bookId}
+            </foreach>
+        </if>
+        AND bi.available_copies > 0
+        ORDER BY bi.borrow_copies DESC
+        LIMIT #{limit}
+    </select>
+    
+    <!-- 查询作者的所有可借阅图书 -->
+    <select id="getBooksByAuthor" resultType="com.smart.lib.entity.BookInfo">
+        SELECT bi.*, bc.category_name
+        FROM book_info bi
+        LEFT JOIN book_category bc ON bi.category_id = bc.category_id
+        WHERE bi.author LIKE CONCAT('%', #{author}, '%')
+          AND bi.available_copies > 0
+        ORDER BY bi.borrow_copies DESC
+    </select>
+    
+    <!-- 模糊查询图书 -->
+    <select id="searchBooks" resultType="com.smart.lib.entity.BookInfo">
+        SELECT bi.*, bc.category_name
+        FROM book_info bi
+        LEFT JOIN book_category bc ON bi.category_id = bc.category_id
+        WHERE (bi.title LIKE CONCAT('%', #{keyword}, '%')
+           OR bi.author LIKE CONCAT('%', #{keyword}, '%')
+           OR bi.description LIKE CONCAT('%', #{keyword}, '%'))
+          AND bi.available_copies > 0
+        ORDER BY bi.borrow_copies DESC
+        LIMIT 20
+    </select>
+    
+    <!-- 查询子分类ID列表（包含指定分类及其所有子分类） -->
+    <select id="getSubCategoryIds" resultType="java.lang.Integer">
+        SELECT category_id
+        FROM book_category
+        WHERE category_id = #{categoryId}
+           OR parent_id = #{categoryId}
+           OR parent_id IN (
+               SELECT category_id
+               FROM book_category
+               WHERE parent_id = #{categoryId}
+           )
+    </select>
+    
+    <!-- 插入推荐日志 -->
+    <insert id="insertRecommendationLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO ai_recommendation_log (user_id, recommend_type, book_ids, created_at)
+        VALUES (#{userId}, #{recommendType}, #{bookIds}, NOW())
+    </insert>
+    
+    <!-- 插入推荐命中记录 -->
+    <insert id="insertRecommendationHit">
+        INSERT INTO ai_recommendation_hit (log_id, book_id, user_id, borrowed_at)
+        VALUES (#{logId}, #{bookId}, #{userId}, NOW())
+    </insert>
+    
+    <!-- 查询最近的推荐日志 -->
+    <select id="getRecentRecommendationLog" resultType="java.lang.Integer">
+        SELECT log_id
+        FROM ai_recommendation_log
+        WHERE user_id = #{userId}
+          AND FIND_IN_SET(#{bookId}, book_ids) > 0
+          AND created_at >= DATE_SUB(NOW(), INTERVAL #{hours} HOUR)
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+    
+    <!-- 计算推荐命中率 -->
+    <select id="calculateRecommendationHitRate" resultType="java.lang.Double">
+        SELECT 
+            CASE 
+                WHEN COUNT(DISTINCT l.log_id) = 0 THEN 0.0
+                ELSE COUNT(DISTINCT h.hit_id) / COUNT(DISTINCT l.log_id)
+            END AS hit_rate
+        FROM ai_recommendation_log l
+        LEFT JOIN ai_recommendation_hit h ON l.log_id = h.log_id
+        WHERE DATE(l.created_at) BETWEEN #{startDate} AND #{endDate}
+    </select>
+    
+    <!-- 按日统计推荐效果 -->
+    <select id="getDailyRecommendationStats" resultType="java.util.HashMap">
+        SELECT 
+            DATE(l.created_at) AS date,
+            COUNT(DISTINCT l.log_id) AS total_recommendations,
+            COUNT(DISTINCT h.hit_id) AS total_hits,
+            CASE 
+                WHEN COUNT(DISTINCT l.log_id) = 0 THEN 0.0
+                ELSE COUNT(DISTINCT h.hit_id) / COUNT(DISTINCT l.log_id)
+            END AS hit_rate
+        FROM ai_recommendation_log l
+        LEFT JOIN ai_recommendation_hit h ON l.log_id = h.log_id
+        WHERE DATE(l.created_at) BETWEEN #{startDate} AND #{endDate}
+        GROUP BY DATE(l.created_at)
+        ORDER BY DATE(l.created_at)
+    </select>
+    
+    <!-- 按分类统计推荐效果 -->
+    <select id="getCategoryRecommendationStats" resultType="java.util.HashMap">
+        SELECT 
+            bc.category_name,
+            bc.category_id,
+            COUNT(DISTINCT h.hit_id) AS total_hits,
+            COUNT(DISTINCT bi.book_id) AS unique_books_hit
+        FROM ai_recommendation_hit h
+        INNER JOIN book_info bi ON h.book_id = bi.book_id
+        INNER JOIN book_category bc ON bi.category_id = bc.category_id
+        INNER JOIN ai_recommendation_log l ON h.log_id = l.log_id
+        WHERE DATE(l.created_at) BETWEEN #{startDate} AND #{endDate}
+        GROUP BY bc.category_id, bc.category_name
+        ORDER BY total_hits DESC
+    </select>
+    
+</mapper>

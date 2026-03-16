@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.ErrorLogMapper">
+    
+    <!-- 插入错误日志 -->
+    <insert id="insert" parameterType="com.smart.lib.entity.ErrorLog"
+            useGeneratedKeys="true" keyProperty="log_id">
+        INSERT INTO error_log (error_type, error_message, error_details, operator_id, request_url, error_time)
+        VALUES (#{error_type}, #{error_message}, #{error_details}, #{operator_id}, #{request_url}, #{error_time})
+    </insert>
+    
+    <!-- 分页查询错误日志 -->
+    <select id="selectByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="com.smart.lib.entity.ErrorLog">
+        SELECT 
+            log_id,
+            error_type,
+            error_message,
+            error_details,
+            operator_id,
+            request_url,
+            error_time
+        FROM error_log
+        <where>
+            <if test="error_type != null and error_type != ''">
+                AND error_type = #{error_type}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND error_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND error_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+        </where>
+        ORDER BY error_time DESC
+        LIMIT #{startIndex}, #{pageSize}
+    </select>
+    
+    <!-- 查询错误日志总数 -->
+    <select id="selectCountByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM error_log
+        <where>
+            <if test="error_type != null and error_type != ''">
+                AND error_type = #{error_type}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND error_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND error_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+        </where>
+    </select>
+    
+    <!-- 根据日志ID查询错误日志 -->
+    <select id="selectById" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.ErrorLog">
+        SELECT 
+            log_id,
+            error_type,
+            error_message,
+            error_details,
+            operator_id,
+            request_url,
+            error_time
+        FROM error_log
+        WHERE log_id = #{logId}
+    </select>
+    
+    <!-- 根据错误类型查询错误日志 -->
+    <select id="selectByErrorType" parameterType="java.lang.String" 
+            resultType="com.smart.lib.entity.ErrorLog">
+        SELECT 
+            log_id,
+            error_type,
+            error_message,
+            error_details,
+            operator_id,
+            request_url,
+            error_time
+        FROM error_log
+        WHERE error_type = #{errorType}
+        ORDER BY error_time DESC
+    </select>
+    
+    <!-- 根据操作人ID查询错误日志 -->
+    <select id="selectByOperatorId" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.ErrorLog">
+        SELECT 
+            log_id,
+            error_type,
+            error_message,
+            error_details,
+            operator_id,
+            request_url,
+            error_time
+        FROM error_log
+        WHERE operator_id = #{operatorId}
+        ORDER BY error_time DESC
+    </select>
+    
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.BookCategoryMapper">
+    <!-- 获取所有图书分类信息 -->
+    <select id="getAllBookCategory" resultType="com.smart.lib.entity.BookCategoryInfo">
+        SELECT
+            *
+        FROM
+            book_category
+    </select>
+    <!-- 添加图书分类信息-->
+    <insert id="addBookCategory" parameterType="com.smart.lib.entity.BookCategoryInfo">
+        insert into
+            book_category(category_name,parent_id,sort_order)
+            values(#{category_name},#{parent_id},#{sort_order})
+    </insert>
+    <!-- 编辑图书-->
+    <update id="editBookCategory" parameterType="com.smart.lib.entity.BookCategoryInfo">
+        update book_category
+        <set>
+            <if test="parent_id!=null">
+                parent_id=#{parent_id},
+            </if>
+            category_name = #{ category_name },
+            sort_order = #{ sort_order }
+        </set>
+        where category_id = # {category_id};
+    </update>
+</mapper>

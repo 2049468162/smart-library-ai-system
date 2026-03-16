@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.ScanLogMapper">
+    
+    <!-- 插入扫描日志 -->
+    <insert id="insert" parameterType="com.smart.lib.entity.ScanLog"
+            useGeneratedKeys="true" keyProperty="log_id">
+        INSERT INTO scan_log (operator_id, code_type, decoded_content, scan_result, entity_id, scan_time)
+        VALUES (#{operator_id}, #{code_type}, #{decoded_content}, #{scan_result}, #{entity_id}, #{scan_time})
+    </insert>
+    
+    <!-- 分页查询扫描日志 -->
+    <select id="selectByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="com.smart.lib.entity.ScanLog">
+        SELECT 
+            log_id,
+            operator_id,
+            code_type,
+            decoded_content,
+            scan_result,
+            entity_id,
+            scan_time
+        FROM scan_log
+        <where>
+            <if test="code_type != null and code_type != ''">
+                AND code_type = #{code_type}
+            </if>
+            <if test="scan_result != null and scan_result != ''">
+                AND scan_result = #{scan_result}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND scan_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND scan_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+        </where>
+        ORDER BY scan_time DESC
+        LIMIT #{startIndex}, #{pageSize}
+    </select>
+    
+    <!-- 查询扫描日志总数 -->
+    <select id="selectCountByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM scan_log
+        <where>
+            <if test="code_type != null and code_type != ''">
+                AND code_type = #{code_type}
+            </if>
+            <if test="scan_result != null and scan_result != ''">
+                AND scan_result = #{scan_result}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND scan_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND scan_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+        </where>
+    </select>
+    
+    <!-- 根据日志ID查询扫描日志 -->
+    <select id="selectById" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.ScanLog">
+        SELECT 
+            log_id,
+            operator_id,
+            code_type,
+            decoded_content,
+            scan_result,
+            entity_id,
+            scan_time
+        FROM scan_log
+        WHERE log_id = #{logId}
+    </select>
+    
+    <!-- 根据操作人ID查询扫描日志 -->
+    <select id="selectByOperatorId" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.ScanLog">
+        SELECT 
+            log_id,
+            operator_id,
+            code_type,
+            decoded_content,
+            scan_result,
+            entity_id,
+            scan_time
+        FROM scan_log
+        WHERE operator_id = #{operatorId}
+        ORDER BY scan_time DESC
+    </select>
+    
+    <!-- 根据码类型查询扫描日志 -->
+    <select id="selectByCodeType" parameterType="java.lang.String" 
+            resultType="com.smart.lib.entity.ScanLog">
+        SELECT 
+            log_id,
+            operator_id,
+            code_type,
+            decoded_content,
+            scan_result,
+            entity_id,
+            scan_time
+        FROM scan_log
+        WHERE code_type = #{codeType}
+        ORDER BY scan_time DESC
+    </select>
+    
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.LLMMapper">
+    <!-- 获取图书信息 进行AI推荐 -->
+    <select id="getBookInfoByAI" parameterType="com.smart.lib.entity.BookInfo" resultType="com.smart.lib.entity.BookInfo">
+        SELECT
+            b.title,b.author,b.description,b.publisher,b.publish_date,b.location,bc.category_name
+        FROM
+            book_info b,book_category bc
+        <where>
+            b.category_id = bc.category_id
+            <if test="category_name!=null and category_name!=''">
+                and bc.category_name = #{category_name}
+            </if>
+            <if test="title!=null and title!=''">
+                and b.title like concat('%',#{title},'%')
+            </if>
+            <if test="author!=null and author!=''">
+                and b.author like concat('%',#{author},'%')
+            </if>
+            <if test="description!=null and description!=''">
+                and b.description like concat('%',#{description},'%')
+            </if>
+            <if test="publisher!=null and publisher!=''">
+                and b.publisher = #{publisher}
+            </if>
+        </where>
+    </select>
+</mapper>

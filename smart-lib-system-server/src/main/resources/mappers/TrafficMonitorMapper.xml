@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.TrafficMonitorMapper">
+    
+    <!-- 插入人流记录 -->
+    <insert id="insertTrafficRecord" parameterType="com.smart.lib.entity.TrafficRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO traffic_monitor (timestamp, traffic_count, record_type)
+        VALUES (#{timestamp}, #{trafficCount}, #{recordType})
+    </insert>
+    
+    <!-- 查询指定日期的小时级数据 -->
+    <select id="selectHourlyRecordsByDate" parameterType="java.time.LocalDateTime" 
+            resultType="com.smart.lib.entity.TrafficRecord">
+        SELECT id, timestamp, traffic_count AS trafficCount, record_type AS recordType, created_at AS createdAt
+        FROM traffic_monitor
+        WHERE DATE(timestamp) = DATE(#{date})
+          AND record_type = 'HOURLY'
+        ORDER BY timestamp ASC
+    </select>
+    
+    <!-- 查询指定日期范围的每日数据 -->
+    <select id="selectDailyRecordsByDateRange" resultType="com.smart.lib.entity.TrafficRecord">
+        SELECT id, timestamp, traffic_count AS trafficCount, record_type AS recordType, created_at AS createdAt
+        FROM traffic_monitor
+        WHERE timestamp BETWEEN #{startDate} AND #{endDate}
+          AND record_type = 'DAILY'
+        ORDER BY timestamp ASC
+    </select>
+    
+</mapper>

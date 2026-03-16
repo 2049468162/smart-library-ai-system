@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.EchartsMapper">
+    <!-- 查询大分类及其所有子分类的图书总数-->
+    <select id="selectParentCategoryWithChildrenBookCount" resultType="com.smart.lib.entity.EchartData">
+        SELECT
+            parent.category_id,
+            parent.category_name AS name,
+            COUNT(bi.book_id) AS value
+        FROM
+            book_category parent
+            LEFT JOIN
+            book_category child ON child.parent_id = parent.category_id
+            LEFT JOIN
+            book_info bi ON (bi.category_id = parent.category_id OR bi.category_id = child.category_id)
+        WHERE
+            parent.parent_id = 0
+        GROUP BY
+            parent.category_id, parent.category_name
+        ORDER BY
+            parent.sort_order;
+    </select>
+    <!-- 本周每日借阅和归还统计-->
+    <select id="selectCurrentWeekData" resultType="com.smart.lib.entity.EchartData">
+        <![CDATA[
+        SELECT
+            DAYNAME(borrow_time) AS day_name,
+            DAYOFWEEK(borrow_time) AS day_of_week,
+            COUNT(CASE WHEN DATE(borrow_time) = CURRENT_DATE - INTERVAL (DAYOFWEEK(CURRENT_DATE)-1) DAY + INTERVAL (DAYOFWEEK(borrow_time)-1) DAY THEN order_id END) AS borrow_count,
+            COUNT(CASE WHEN DATE(return_time) = CURRENT_DATE - INTERVAL (DAYOFWEEK(CURRENT_DATE)-1) DAY + INTERVAL (DAYOFWEEK(return_time)-1) DAY THEN order_id END) AS return_count
+        FROM borrow_order
+        WHERE
+            (borrow_time >= CURRENT_DATE - INTERVAL (DAYOFWEEK(CURRENT_DATE)-1) DAY
+          AND borrow_time < CURRENT_DATE + INTERVAL (7 - DAYOFWEEK(CURRENT_DATE)) DAY)
+           OR
+            (return_time >= CURRENT_DATE - INTERVAL (DAYOFWEEK(CURRENT_DATE)-1) DAY
+          AND return_time < CURRENT_DATE + INTERVAL (7 - DAYOFWEEK(CURRENT_DATE)) DAY)
+        GROUP BY day_name, day_of_week
+        ORDER BY day_of_week
+        ]]>
+    </select>
+    <!-- 本月每日借阅和归还统计-->
+    <select id="selectCurrentMonthData" resultType="com.smart.lib.entity.EchartData">
+    <![CDATA[
+        SELECT
+            days.day_seq AS day_of_month,
+            CONCAT(days.day_seq, '日') AS day_label,
+            COALESCE(borrow.borrow_count, 0) AS borrow_count,
+            COALESCE(ret.return_count, 0) AS return_count
+        FROM (
+                 SELECT 1 AS day_seq UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION
+                 SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10 UNION
+                 SELECT 11 UNION SELECT 12 UNION SELECT 13 UNION SELECT 14 UNION SELECT 15 UNION
+                 SELECT 16 UNION SELECT 17 UNION SELECT 18 UNION SELECT 19 UNION SELECT 20 UNION
+                 SELECT 21 UNION SELECT 22 UNION SELECT 23 UNION SELECT 24 UNION SELECT 25 UNION
+                 SELECT 26 UNION SELECT 27 UNION SELECT 28 UNION SELECT 29 UNION SELECT 30 UNION
+                 SELECT 31
+             ) days
+                 LEFT JOIN (
+            SELECT
+                DAY(borrow_time) AS day,
+                COUNT(*) AS borrow_count
+            FROM borrow_order
+            WHERE YEAR(borrow_time) = YEAR(CURDATE())
+              AND MONTH(borrow_time) = MONTH(CURDATE())
+            GROUP BY DAY(borrow_time)
+        ) borrow ON days.day_seq = borrow.day
+                 LEFT JOIN (
+            SELECT
+                DAY(return_time) AS day,
+                COUNT(*) AS return_count
+            FROM borrow_order
+            WHERE YEAR(return_time) = YEAR(CURDATE())
+              AND MONTH(return_time) = MONTH(CURDATE())
+            GROUP BY DAY(return_time)
+        ) ret ON days.day_seq = ret.day
+        WHERE days.day_seq <= DAY(LAST_DAY(CURDATE()))
+        ORDER BY days.day_seq
+        ]]>
+    </select>
+    <!-- 本年每日借阅和归还统计-->
+    <select id="selectCurrentYearData" resultType="com.smart.lib.entity.EchartData">
+    <![CDATA[
+        SELECT
+            months.month_seq AS month_of_year,
+            CONCAT(months.month_seq, '月') AS month_label,
+            COALESCE(borrow.borrow_count, 0) AS borrow_count,
+            COALESCE(ret.return_count, 0) AS return_count
+        FROM (
+                 SELECT 1 AS month_seq UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION
+                 SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10 UNION SELECT 11 UNION SELECT 12
+             ) months
+                 LEFT JOIN (
+            SELECT
+                MONTH(borrow_time) AS month,
+                COUNT(*) AS borrow_count
+            FROM borrow_order
+            WHERE YEAR(borrow_time) = YEAR(CURDATE())
+            GROUP BY MONTH(borrow_time)
+        ) borrow ON months.month_seq = borrow.month
+                 LEFT JOIN (
+            SELECT
+                MONTH(return_time) AS month,
+                COUNT(*) AS return_count
+            FROM borrow_order
+            WHERE YEAR(return_time) = YEAR(CURDATE())
+            GROUP BY MONTH(return_time)
+        ) ret ON months.month_seq = ret.month
+        ORDER BY months.month_seq
+        ]]>
+    </select>
+    <!-- 热门图书借阅排行-->
+    <select id="selectTop5BorrowedBooks" resultType="com.smart.lib.entity.EchartData">
+        SELECT
+            bi.book_id,
+            bi.title,
+            bi.author,
+            bc.category_name,
+            COUNT(bo.book_id) AS borrow_count
+        FROM borrow_order bo
+                 INNER JOIN book_info bi ON bo.book_id = bi.book_id
+                 INNER JOIN book_category bc ON bi.category_id = bc.category_id
+        GROUP BY bo.book_id
+        ORDER BY borrow_count DESC
+            LIMIT 5
+    </select>
+</mapper>

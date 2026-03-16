@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.UserMapper">
+    <!-- id标识为接口文件里的方法名称，parameterType是参数类型，resultType设置结果返回类型 -->
+    <select id="getAllUsersPagerByUsernameOrCardNo" parameterType="com.smart.lib.util.Pager" resultType="com.smart.lib.entity.UserInfo">
+        SELECT
+            u.user_id,u.student_img,u.studentno,u.username,u.real_name,u.Yearofadmission,u.classes,u.cardno,u.borrow_status,u.card_available,u.create_time,c.college_name,c.professional
+        FROM
+            user_tb u,college_tb c,user_college_rel_tb uc
+        <where>
+            u.user_id = uc.user_id
+            AND
+            c.college_id = uc.college_id
+            <if test="real_name!=null">
+                and u.real_name like concat('%',#{real_name},'%')
+            </if>
+            <if test="cardno!=null">
+                and u.cardno like concat('%',#{cardno},'%')
+            </if>
+            ORDER BY u.user_id DESC
+            limit #{startIndex},#{pageSize}
+        </where>
+    </select>
+
+    <select id="getAllUsersPagerTotalCountsByUsernameOrCardNo" parameterType="com.smart.lib.util.Pager">
+        SELECT
+        count(*)
+        FROM
+        user_tb u,college_tb c,user_college_rel_tb uc
+        <where>
+            u.user_id = uc.user_id
+            AND
+            c.college_id = uc.college_id
+            <if test="real_name!=null">
+                and u.real_name like concat('%',#{real_name},'%')
+            </if>
+            <if test="cardno!=null">
+                and u.cardno like concat('%',#{cardno},'%')
+            </if>
+        </where>
+    </select>
+    
+    <update id="updateUserAvatar" parameterType="com.smart.lib.entity.UserInfo">
+        UPDATE user_tb 
+        SET student_img = #{student_img}
+        WHERE user_id = #{user_id}
+    </update>
+    
+    <!-- 添加调用存储过程的映射 -->
+    <select id="addNewUserInfo" parameterType="com.smart.lib.entity.UserInfo" statementType="CALLABLE">
+        {call proc_add_new_student(
+            #{student_img},
+            #{studentno},
+            #{username},
+            #{real_name},
+            #{yearofadmission},
+            #{classes},
+            #{college_id}
+        )}
+    </select>
+    <!-- 通过学生图书证二维码扫描验证获取用户信息 -->
+    <select id="getUserInfoByCardNo" parameterType="com.smart.lib.entity.UserInfo" resultType="com.smart.lib.entity.UserBorrowInfo">
+        select user_id,student_img,studentno,username,real_name
+        from user_tb
+        where cardno = #{cardno}
+    </select>
+    <!-- 根据用户图书证号获取用户借阅书籍信息-->
+    <select id="getUserBorrowingBooksByCardNo" parameterType="com.smart.lib.entity.UserInfo" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        select book_info.title,borrow_order.due_time
+        from borrow_order,book_info,user_tb
+        where
+            borrow_order.book_id = book_info.book_id and
+            borrow_order.user_id = user_tb.user_id and
+            borrow_order.borrow_status = 0 and
+            user_tb.cardno = #{cardno}
+    </select>
+    <!-- 根据用户图书证号获取用户借阅书籍数量-->
+    <select id="getUserBorrowingBookCountsByCardNo" parameterType="com.smart.lib.entity.UserInfo">
+        select count(*)
+        from borrow_order,user_tb
+        where
+            borrow_order.user_id = user_tb.user_id and
+            user_tb.cardno = #{cardno}
+    </select>
+    <!-- 当前学生总数 -->
+    <select id="getUserTotal">
+        select count(*)
+        from user_tb;
+    </select>
+    
+    <!-- 根据学号查询学生信息 -->
+    <select id="selectByStudentNo" parameterType="java.lang.String" 
+            resultType="com.smart.lib.entity.UserInfo">
+        SELECT 
+            user_id,
+            student_img,
+            studentno,
+            username,
+            real_name,
+            Yearofadmission,
+            classes,
+            cardno,
+            borrow_status,
+            card_available,
+            create_time
+        FROM user_tb
+        WHERE studentno = #{studentNo}
+    </select>
+    
+    <!-- 根据用户ID查询学生信息 -->
+    <select id="selectById" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.UserInfo">
+        SELECT 
+            user_id,
+            student_img,
+            studentno,
+            username,
+            real_name,
+            Yearofadmission,
+            classes,
+            cardno,
+            borrow_status,
+            card_available,
+            create_time
+        FROM user_tb
+        WHERE user_id = #{userId}
+    </select>
+</mapper>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.OperationLogMapper">
+    
+    <!-- 插入操作日志 -->
+    <insert id="insert" parameterType="com.smart.lib.entity.OperationLog"
+            useGeneratedKeys="true" keyProperty="log_id">
+        INSERT INTO operation_log (operator_id, operation_type, target_type, target_id, operation_time)
+        VALUES (#{operator_id}, #{operation_type}, #{target_type}, #{target_id}, #{operation_time})
+    </insert>
+    
+    <!-- 分页查询操作日志 -->
+    <select id="selectByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="com.smart.lib.entity.OperationLog">
+        SELECT 
+            log_id,
+            operator_id,
+            operation_type,
+            target_type,
+            target_id,
+            operation_time
+        FROM operation_log
+        <where>
+            <if test="operation_type != null and operation_type != ''">
+                AND operation_type = #{operation_type}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND operation_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND operation_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+            <if test="target_type != null and target_type != ''">
+                AND target_type = #{target_type}
+            </if>
+        </where>
+        ORDER BY operation_time DESC
+        LIMIT #{startIndex}, #{pageSize}
+    </select>
+    
+    <!-- 查询操作日志总数 -->
+    <select id="selectCountByPage" parameterType="com.smart.lib.util.Pager" 
+            resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM operation_log
+        <where>
+            <if test="operation_type != null and operation_type != ''">
+                AND operation_type = #{operation_type}
+            </if>
+            <if test="start_date != null and start_date != ''">
+                AND operation_time &gt;= #{start_date}
+            </if>
+            <if test="end_date != null and end_date != ''">
+                AND operation_time &lt;= #{end_date}
+            </if>
+            <if test="operator_id != null">
+                AND operator_id = #{operator_id}
+            </if>
+            <if test="target_type != null and target_type != ''">
+                AND target_type = #{target_type}
+            </if>
+        </where>
+    </select>
+    
+    <!-- 根据日志ID查询操作日志 -->
+    <select id="selectById" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.OperationLog">
+        SELECT 
+            log_id,
+            operator_id,
+            operation_type,
+            target_type,
+            target_id,
+            operation_time
+        FROM operation_log
+        WHERE log_id = #{logId}
+    </select>
+    
+    <!-- 根据操作人ID查询操作日志 -->
+    <select id="selectByOperatorId" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.OperationLog">
+        SELECT 
+            log_id,
+            operator_id,
+            operation_type,
+            target_type,
+            target_id,
+            operation_time
+        FROM operation_log
+        WHERE operator_id = #{operatorId}
+        ORDER BY operation_time DESC
+    </select>
+    
+</mapper>

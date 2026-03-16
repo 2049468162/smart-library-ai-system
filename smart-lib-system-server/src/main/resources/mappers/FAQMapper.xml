@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.FAQMapper">
+    
+    <!-- 查询所有FAQ -->
+    <select id="getAllFAQs" resultType="com.smart.lib.entity.FAQItem">
+        SELECT faq_id as faqId,
+               question,
+               answer,
+               keywords,
+               category,
+               created_at as createdAt,
+               updated_at as updatedAt
+        FROM faq_knowledge
+        ORDER BY faq_id
+    </select>
+    
+</mapper>

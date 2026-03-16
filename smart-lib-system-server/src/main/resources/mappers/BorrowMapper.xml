@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.BorrowMapper">
+    <!-- 借阅图书添加订单 -->
+    <insert id="borrowBook" parameterType="com.smart.lib.entity.BorrowOrderInfo">
+        insert into borrow_order(user_id,book_id)values(#{user_id},#{book_id})
+    </insert>
+    <!-- 借阅图书归还 -->
+    <update id="returnBook" parameterType="com.smart.lib.entity.BorrowOrderInfo">
+        update borrow_order
+        set borrow_status = 1,return_time = Now()
+        where
+        user_id = #{user_id} and book_id = #{book_id}
+    </update>
+    <!-- 借阅图书分页查询 -->
+    <select id="getBorrowOrderMapperBySearch" parameterType="com.smart.lib.util.Pager" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        select borrow_order.order_id,user_tb.cardno,user_tb.real_name,book_info.isbn,book_info.title,borrow_order.borrow_time,
+        borrow_order.due_time,borrow_order.borrow_status
+        from borrow_order,book_info,user_tb
+        <where>
+            borrow_order.book_id = book_info.book_id and
+            borrow_order.user_id = user_tb.user_id
+            <if test="cardno!=null and cardno!=''">
+                and user_tb.cardno = #{cardno}
+            </if>
+            <if test="isbn!=null and isbn!=''">
+                and book_info.isbn = #{isbn}
+            </if>
+            <if test="borrow_status!=null">
+                and borrow_order.borrow_status = #{borrow_status}
+            </if>
+        </where>
+        ORDER BY borrow_order.borrow_time DESC
+        LIMIT #{startIndex},#{pageSize}
+    </select>
+    <!-- 借阅图书分页查询总数据量 -->
+    <select id="getBorrowOrderMapperCountsBySearch" parameterType="com.smart.lib.util.Pager">
+        select count(*)
+        from borrow_order,book_info,user_tb
+        <where>
+            borrow_order.book_id = book_info.book_id and
+            borrow_order.user_id = user_tb.user_id
+            <if test="cardno!=null and cardno!=''">
+                and user_tb.cardno = #{cardno}
+            </if>
+            <if test="isbn!=null and isbn!=''">
+                and book_info.isbn = #{isbn}
+            </if>
+            <if test="borrow_status!=null">
+                and borrow_order.borrow_status = #{borrow_status}
+            </if>
+        </where>
+    </select>
+    <!--今日借阅中的图书数量 -->
+    <select id="getCurrentBorrowTotal">
+        SELECT COUNT(*) AS today_borrowing_count
+        FROM borrow_order
+        WHERE borrow_status = 0
+          AND DATE(borrow_time) = CURDATE();
+    </select>
+
+    <!--总共未归还图书总量，也就是借阅中的数量 -->
+    <select id="getBorrowingTotal">
+        SELECT COUNT(*) AS current_borrowing_count
+        FROM borrow_order
+        WHERE borrow_status = 0
+          AND return_time IS NULL;
+    </select>
+    <!-- 查询用户借阅统计信息 -->
+    <select id="getUserBorrowStats" parameterType="com.smart.lib.util.Pager" resultType="com.smart.lib.entity.UserBorrowData">
+        SELECT
+        COUNT(*) AS total_borrows,
+        SUM(CASE WHEN borrow_status = 0 THEN 1 ELSE 0 END) AS current_borrows,
+        SUM(CASE WHEN borrow_status = 2 THEN 1 ELSE 0 END) AS overdue_times,
+        SUM(CASE WHEN borrow_status = 1 AND return_time &lt;= due_time THEN 1 ELSE 0 END) AS ontime_returns
+        FROM
+        borrow_order
+        WHERE
+        user_id = #{user_id}
+    </select>
+    <!-- 查询用户借阅记录分页 -->
+    <select id="getUserBorrowHistoryMapper" parameterType="com.smart.lib.util.Pager" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        select
+            b.title,
+            bo.borrow_time,
+            bo.due_time,
+            bo.return_time,
+            bo.borrow_status
+        from book_info b,borrow_order bo
+        where b.book_id = bo.book_id
+        and bo.user_id = #{user_id}
+        <if test="borrow_status != null">
+            AND bo.borrow_status = #{borrow_status}
+        </if>
+        ORDER BY
+        bo.borrow_time DESC
+        LIMIT #{startIndex},#{pageSize}
+    </select>
+
+    <!-- 查询用户借阅记录分页数据总数 -->
+    <select id="getCountUserBorrowHistoryMapper" parameterType="com.smart.lib.util.Pager">
+        select
+            count(*)
+        from book_info b,borrow_order bo
+        where b.book_id = bo.book_id
+        and bo.user_id = #{user_id}
+        <if test="borrow_status != null">
+            AND bo.borrow_status = #{borrow_status}
+        </if>
+    </select>
+    
+    <!-- 查询学生所有借阅记录(包含图书详细信息) -->
+    <select id="selectBorrowRecordsByUserId" parameterType="java.lang.Integer" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        SELECT
+            bo.order_id,
+            bo.user_id,
+            bo.book_id,
+            bo.borrow_time,
+            bo.due_time,
+            bo.return_time,
+            bo.borrow_status,
+            b.title,
+            b.author,
+            b.isbn,
+            b.book_cover
+        FROM borrow_order bo
+        LEFT JOIN book_info b ON bo.book_id = b.book_id
+        WHERE bo.user_id = #{userId}
+        ORDER BY bo.borrow_time DESC
+    </select>
+    
+    <!-- 查询图书所有借阅记录(包含学生详细信息) -->
+    <select id="selectBorrowRecordsByBookId" parameterType="java.lang.Integer" resultType="com.smart.lib.entity.BorrowOrderInfo">
+        SELECT
+            bo.order_id,
+            bo.user_id,
+            bo.book_id,
+            bo.borrow_time,
+            bo.due_time,
+            bo.return_time,
+            bo.borrow_status,
+            u.studentno,
+            u.real_name
+        FROM borrow_order bo
+        LEFT JOIN user_tb u ON bo.user_id = u.user_id
+        WHERE bo.book_id = #{bookId}
+        ORDER BY bo.borrow_time DESC
+    </select>
+</mapper>

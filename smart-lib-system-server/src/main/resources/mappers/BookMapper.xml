@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.smart.lib.mapper.BookMapper">
+    <!-- 添加图书 -->
+    <insert id="addBook" parameterType="com.smart.lib.entity.BookInfo">
+        insert into book_info(book_cover,isbn,title,description,author,category_id,publisher,publish_date,total_copies,available_copies,borrow_copies,location,book_status)
+        values(#{book_cover},#{isbn},#{title},#{description},#{author},#{category_id},#{publisher},#{publish_date},#{total_copies},#{total_copies}-#{borrow_copies},#{borrow_copies},#{location},#{book_status})
+    </insert>
+    <!-- 编辑图书 -->
+    <update id="editBook" parameterType="com.smart.lib.entity.BookInfo">
+        update book_info
+        set book_cover = #{book_cover},isbn = #{isbn},title = #{title},description=#{description},author = #{author},category_id=#{category_id},
+            publisher =#{publisher},publish_date=#{publish_date},total_copies=#{total_copies},available_copies=#{total_copies}-#{borrow_copies},borrow_copies=#{borrow_copies},location=#{location},
+            book_status=#{book_status}
+        where book_id = #{book_id}
+    </update>
+    <!-- 图书查询分页 -->
+    <select id="getBookInfoPagerBySearch" parameterType="com.smart.lib.util.Pager" resultType="com.smart.lib.entity.BookInfo">
+        select * from book_info
+        <where>
+            <if test="title!=null">
+                and title like concat('%',#{title},'%')
+            </if>
+            <if test="author!=null">
+                and author like concat('%',#{author},'%')
+            </if>
+            <if test="category_id!=null">
+                and category_id = #{category_id}
+            </if>
+            <if test="book_status!=null">
+                and book_status = #{book_status}
+            </if>
+        </where>
+        order by book_id desc
+        limit #{pageSize} offset #{startIndex}
+    </select>
+    <!-- 图书查询分页总数 -->
+    <select id="getBookInfoPagerTotalBySearch" parameterType="com.smart.lib.util.Pager" resultType="java.lang.Integer">
+        select count(*) from book_info
+        <where>
+            <if test="title!=null">
+                and title like concat('%',#{title},'%')
+            </if>
+            <if test="author!=null">
+                and author like concat('%',#{author},'%')
+            </if>
+            <if test="category_id!=null">
+                and category_id = #{category_id}
+            </if>
+            <if test="book_status!=null">
+                and book_status = #{book_status}
+            </if>
+        </where>
+    </select>
+    <!-- 图书借阅流程通过ISBN码获取图书信息 -->
+    <select id="getBookInfoByISB" parameterType="com.smart.lib.entity.BookInfo" resultType="com.smart.lib.entity.BookInfo">
+        select book_id,book_cover,title,author,location
+        from book_info
+        where isbn = #{isbn}
+    </select>
+    <!-- 图书借阅流程中验证用户是否借阅过该书籍-->
+    <select id="validateBookBorrowStatus" parameterType="com.smart.lib.entity.BookInfo">
+        SELECT count(*) FROM book_info,borrow_order
+        WHERE book_info.book_id = borrow_order.book_id
+          and book_info.isbn = #{isbn} and borrow_order.user_id = #{user_id} AND borrow_status = 0
+    </select>
+    <!-- 借阅时，判断当前书籍的可借阅数 -->
+    <select id="getCurrentBookAvailableCopies" parameterType="com.smart.lib.entity.BookInfo">
+        select available_copies
+        from book_info
+        where book_id = #{book_id}
+    </select>
+
+    <!-- 借阅完成后，修改当前书籍已出借数量 -->
+    <update id="updateCurrentBookBorrowCopies" parameterType="com.smart.lib.entity.BookInfo">
+        update book_info
+        set available_copies=available_copies-1,borrow_copies=borrow_copies+1
+        where
+            book_id = #{book_id}
+    </update>
+
+    <!-- 归还时，更新当前书籍的出借数 -->
+    <update id="updateCurrentBookReturnCopies" parameterType="com.smart.lib.entity.BookInfo">
+        update book_info
+        set available_copies=available_copies+1,borrow_copies=borrow_copies-1
+        where
+            book_id = #{book_id}
+    </update>
+    <!-- 当前图书总数 -->
+    <select id="getBookTotal">
+        select count(*)
+        from book_info
+    </select>
+    
+    <!-- 根据ISBN查询图书信息 -->
+    <select id="selectByIsbn" parameterType="java.lang.String" 
+            resultType="com.smart.lib.entity.BookInfo">
+        SELECT 
+            book_id,
+            book_cover,
+            isbn,
+            title,
+            description,
+            author,
+            category_id,
+            publisher,
+            publish_date,
+            total_copies,
+            available_copies,
+            borrow_copies,
+            location,
+            book_status
+        FROM book_info
+        WHERE isbn = #{isbn}
+    </select>
+    
+    <!-- 根据图书ID查询图书信息 -->
+    <select id="selectById" parameterType="java.lang.Integer" 
+            resultType="com.smart.lib.entity.BookInfo">
+        SELECT 
+            book_id,
+            book_cover,
+            isbn,
+            title,
+            description,
+            author,
+            category_id,
+            publisher,
+            publish_date,
+            total_copies,
+            available_copies,
+            borrow_copies,
+            location,
+            book_status
+        FROM book_info
+        WHERE book_id = #{bookId}
+    </select>
+</mapper>

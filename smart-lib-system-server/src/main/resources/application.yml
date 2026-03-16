@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: smart-lib-service
+  datasource:
+    driverClassName: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/smartlibdb?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true
+    username: your_db_username
+    password: your_db_password
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 4MB
+  task:
+    scheduling:
+      pool:
+        size: 2
+      thread-name-prefix: traffic-scheduler-
+    execution:
+      pool:
+        core-size: 5
+        max-size: 10
+        queue-capacity: 100
+      thread-name-prefix: async-task-
+
+library:
+  borrow:
+    max-quota: 5
+  log:
+    retention-days: 90
+
+server:
+  port: 8080
+
+mybatis:
+  mapper-locations: classpath:mappers/*.xml
+  configuration:
+    default-statement-timeout: 3
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+llm:
+  timeout: 15000
+  doubao:
+    api-key: your_llm_api_key
+    endpoint: https://ark.cn-beijing.volces.com/api/v3/chat/completions
+    model: doubao-seed-2-0-pro-260215
+
+logging:
+  level:
+    com.smart.lib.scheduler: INFO
+    com.smart.lib.service.TrafficDataGenerator: DEBUG
+    com.smart.lib.mapper: DEBUG
